@@ -1,11 +1,88 @@
-<div align="center">
+# 小芽数学（xiaoya-math）
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+面向小学 **1–6 年级** 的数学练习应用，与 [小芽单词（xiaoya-words）](https://github.com/wadarochi/xiaoya-words) 共享统一视觉规范与交互体验，适合家庭或校园内网自托管，并可直接并入统一内网教育门户。
 
-  <h1>Built with AI Studio</h2>
+## 核心功能
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+- **1–6 年级动态口算引擎**：按小学课标覆盖 24+ 细分口算专题（10/20/100 以内加减、九九乘除、带余除法、运算律巧算、小数乘除、简易方程、分数与百分数、比例与圆周率速算），支持「自由练习」与「限时冲刺」，自动适配 PC 物理键盘与移动端系统数字键盘。
+- **学而思节奏小学奥数**：按 1–6 年级 × 七大经典模块（计算、应用题、行程、几何、数论、计数、组合逻辑）构建 42 个参数化专题，每专题均含：
+  - 知识秘籍与核心口诀
+  - 随题目数值动态联动的 SVG 思维图解（线段图、行程图、几何模型、韦恩图、数列图）
+  - 三阶梯度（★勤思基础 / ★★培优进阶 / ★★★创新拔高）与离线「举一反三」变式生成
+  - 渐进式分步思路提示与内置手写草稿纸
+- **服务端数据库与逐题测试复盘**：内置多学生本地账号体系，每次测验的**每一道题的题干、学生作答、标准答案、对错状态、耗时与提示次数**均完整记录在服务端数据库中，支持随时展开历史测验逐题复盘与一键 JSON 备份导出。
+- **智能错题本**：口算与奥数错题自动归档，支持「原题重做」与「举一反三变式校验」。
+- **护眼绘本主题**：延续 `xiaoya-words` 的 4 套手绘水彩场景（晨光草地、暖阳书屋、星夜露营、萤火森林）、纸感浅色与 5 套低眩光深色配色。
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+---
 
-</div>
+## 环境要求
+
+- [Node.js](https://nodejs.org/) **20.x** 或更高版本
+
+---
+
+## 数据库与环境变量配置（部署时填写）
+
+本应用在服务端使用 **SQLite（WAL 模式）** 存储学生账号、会话、测试历史与逐题对错明细，无需额外部署外部数据库服务，也无任何公网云依赖。所有路径与参数均通过 `.env` 配置：
+
+1. 复制示例配置文件：
+
+```bash
+cp .env.example .env
+```
+
+2. 编辑 `.env`，按你的内网服务器或 NAS 路径填写配置：
+
+| 环境变量 | 是否必填 | 默认值 | 说明 |
+| :--- | :--- | :--- | :--- |
+| `DB_PATH` | 选填 | `./data/xiaoya-math.db` | SQLite 数据库文件路径，部署时建议改为持久化卷或 NAS 绝对路径（如 `/srv/xiaoya-edu/data/xiaoya-math.db`），目录不存在时服务会自动创建。 |
+| `DATABASE_URL` | 选填 | （空） | 可选 URI 写法（如 `file:/srv/xiaoya-edu/data/xiaoya-math.db` 或 `sqlite:///srv/xiaoya-edu/data/xiaoya-math.db`）；若同时设置了 `DATABASE_URL` 与 `DB_PATH`，优先使用 `DATABASE_URL`。 |
+| `HOST` | 选填 | `0.0.0.0` | 服务监听网卡地址，`0.0.0.0` 允许局域网内的电脑、iPad、手机访问。 |
+| `PORT` | 选填 | `3000` | 服务监听端口，与 `xiaoya-words` 同时部署在同一主机时可修改为如 `3001`，再通过内网 Nginx 统一反代。 |
+| `SESSION_TTL_DAYS` | 选填 | `30` | 学生登录会话令牌有效期（1–365 天）。 |
+| `APP_URL` | 选填 | `http://localhost:3000` | 应用访问地址，供内网教育站点整合参考。 |
+
+### 数据库备份与迁移
+
+由于所有账号、历史测试与错题均保存在同一个 SQLite 文件中（开启 WAL 模式，旁侧可能伴有 `-wal` / `-shm` 文件）：
+- **整库备份**：停止服务后直接备份 `DB_PATH` 指向的目录，或在应用「档案与记录」中点击 **导出 JSON 备份**。
+- **内网数据表结构**（便于日后对接统一内网学情看板）：
+  - `users`：学生账号、昵称、加盐哈希密码、当前年级与主题偏好
+  - `auth_sessions`：服务端登录会话令牌哈希与过期时间
+  - `practice_sessions`：每次口算/奥数测试会话摘要（总题数、对错数、耗时、QPM）
+  - `attempt_records`：逐题作答明细（关联 `session_id`，记录每道题的题干、学生作答、标准答案、`is_correct`、单题耗时与提示次数）
+  - `mistakes`：自动归档的错题本（错误次数、连续答对次数、是否已掌握与变式模板标识）
+  - `olympiad_mastery`：学而思各年级七大模块星级掌握度
+
+---
+
+## 快速启动与内网生产部署
+
+### 1. 安装依赖
+
+```bash
+npm install
+```
+
+### 2. 开发模式运行
+
+```bash
+npm run dev
+```
+
+浏览器访问 `http://localhost:3000`。
+
+### 3. 生产构建与启动（电脑 / NAS / 树莓派 / 内网服务器）
+
+```bash
+npm run build
+
+# macOS / Linux
+NODE_ENV=production npx tsx server.ts
+
+# Windows PowerShell
+$env:NODE_ENV="production"; npx tsx server.ts
+```
+
+启动后，同一局域网下的电脑、iPad 或手机访问 `http://<服务器内网IP>:<PORT>` 即可使用；如需与 `xiaoya-words` 整合至同一内网教育站点，可通过 Nginx/Caddy 按域名或子端口反向代理。

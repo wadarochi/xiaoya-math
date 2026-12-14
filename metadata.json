@@ -1,0 +1,6 @@
+{
+  "name": "小芽数学",
+  "description": "面向小学 1–6 年级的口算训练与学而思节奏奥数思维练习应用，内置服务端 SQLite 数据库记录账号与逐题测验对错明细。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
